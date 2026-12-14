@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Badge from "../common/Badge";
 import Button from "../common/Button";
-import { useAuth } from "../../hooks/useAuth";
 import {
   acceptInvitation,
   declineInvitation,
@@ -22,8 +21,12 @@ const formatDate = (value) => {
   }).format(date);
 };
 
-const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
-  const { profile, profileType } = useAuth();
+const InvitationDetailsModal = ({
+  invitation,
+  onClose,
+  onStatusChange,
+  viewAs = "candidate",
+}) => {
   const [projectDetails, setProjectDetails] = useState(null);
   const [ideaLoading, setIdeaLoading] = useState(false);
   const [statusError, setStatusError] = useState("");
@@ -95,32 +98,20 @@ const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
     };
   }, [invitation, projectDetails]);
 
-  const currentUserId = profile?._id ? String(profile._id) : "";
-  const currentUserMatchesFounder = Boolean(
-    currentUserId &&
-    String(invitation?.fromFounder?._id || invitation?.fromFounder) ===
-      currentUserId,
-  );
-  const currentUserMatchesCandidate = Boolean(
-    currentUserId &&
-    String(invitation?.toCandidate?._id || invitation?.toCandidate) ===
-      currentUserId,
-  );
-  const inferredFounderSender =
-    profileType === "founder" && Boolean(invitation?._id);
-  const inferredCandidateRecipient =
-    profileType === "candidate" && Boolean(invitation?._id);
-
-  const isFounderSender = currentUserMatchesFounder || inferredFounderSender;
-  const isCandidateRecipient =
-    currentUserMatchesCandidate || inferredCandidateRecipient;
-
+  const isFounderView = viewAs === "founder";
+  const candidateName = invitation?.toCandidate?.name || "Candidate unavailable";
+  const founderName = invitation?.fromFounder?.name || "Founder";
+  const candidateCollege = typeof invitation?.toCandidate?.college === "string"
+    ? invitation.toCandidate.college
+    : invitation?.toCandidate?.college?.name || "";
+  const founderCollege = typeof invitation?.fromFounder?.college === "string"
+    ? invitation.fromFounder.college
+    : invitation?.fromFounder?.college?.name || "";
   const actionInFlight = pendingAction !== null;
-  const canWithdraw = invitation?.status === "Pending" && isFounderSender;
+  const canWithdraw = invitation?.status === "Pending" && isFounderView;
   const canRespond =
     invitation?.status === "Pending" &&
-    !isFounderSender &&
-    isCandidateRecipient;
+    !isFounderView;
 
   if (!invitation) return null;
 
@@ -242,7 +233,12 @@ const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
             >
               Invitation Details
             </div>
-            <h2 style={{ margin: "8px 0 0" }}>{idea.title}</h2>
+            <h2 style={{ margin: "8px 0 0" }}>
+              {isFounderView
+                ? `Invitation to ${candidateName}`
+                : `Invitation from ${founderName}`}
+            </h2>
+            <p className="invitation-modal-idea-title">{idea.title}</p>
           </div>
           <button
             type="button"
@@ -296,15 +292,55 @@ const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
 
           <section>
             <h3 style={{ margin: "0 0 var(--space-md)" }}>
-              Invitation from Founder
+              {isFounderView ? "Invited candidate" : "Invitation from Founder"}
             </h3>
             <div style={{ display: "grid", gap: "var(--space-md)" }}>
               <div>
                 <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                  Founder
+                  {isFounderView ? "Candidate" : "Founder"}
                 </div>
-                <div>{invitation?.fromFounder?.name || "Founder"}</div>
+                <div className="invitation-modal-person">
+                  <span className="invitation-avatar" aria-hidden="true">
+                    {(isFounderView
+                      ? invitation?.toCandidate?.profileImage
+                      : invitation?.fromFounder?.profileImage)
+                      ? (
+                        <img
+                          src={isFounderView
+                            ? invitation.toCandidate.profileImage
+                            : invitation.fromFounder.profileImage}
+                          alt=""
+                        />
+                      )
+                      : (isFounderView ? candidateName : founderName)
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part.charAt(0).toUpperCase())
+                        .join("")}
+                  </span>
+                  <strong>{isFounderView ? candidateName : founderName}</strong>
+                </div>
+                {!isFounderView && founderCollege && <div>{founderCollege}</div>}
               </div>
+
+              {isFounderView && (
+                <>
+                  {renderField("College", candidateCollege)}
+                  {renderField("Location", [
+                    invitation?.toCandidate?.location?.city,
+                    invitation?.toCandidate?.location?.state,
+                  ].filter(Boolean).join(", "))}
+                  {renderField("Skills", Array.isArray(invitation?.toCandidate?.skills)
+                    ? invitation.toCandidate.skills.join(", ")
+                    : "")}
+                  {renderField("Target roles", Array.isArray(invitation?.toCandidate?.targetRoles)
+                    ? invitation.toCandidate.targetRoles.join(", ")
+                    : "")}
+                  {renderField("Availability", invitation?.toCandidate?.availability)}
+                  {renderField("Work preference", invitation?.toCandidate?.workPreference)}
+                  {renderField("Hours per week", invitation?.toCandidate?.hoursPerWeek)}
+                </>
+              )}
 
               <div>
                 <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
@@ -315,7 +351,7 @@ const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
 
               <div>
                 <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                  Message from Founder
+                  {isFounderView ? "Message sent" : "Message from Founder"}
                 </div>
                 <p
                   style={{
@@ -330,10 +366,18 @@ const InvitationDetailsModal = ({ invitation, onClose, onStatusChange }) => {
 
               <div>
                 <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                  Date received
+                  {isFounderView ? "Date sent" : "Date received"}
                 </div>
                 <div>{formatDate(invitation?.createdAt)}</div>
               </div>
+              {invitation?.respondedAt && (
+                <div>
+                  <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
+                    Date responded
+                  </div>
+                  <div>{formatDate(invitation.respondedAt)}</div>
+                </div>
+              )}
             </div>
           </section>
 

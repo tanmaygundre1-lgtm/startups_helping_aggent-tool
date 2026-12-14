@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+const authState = vi.hoisted(() => ({ profileType: "candidate" }));
+
 vi.mock("../hooks/useAuth", () => ({
-  useAuth: () => ({ profileType: "candidate" }),
+  useAuth: () => authState,
 }));
 
 vi.mock("../services/matchingApi", () => ({
@@ -36,7 +38,11 @@ const baseInvitation = {
       "Students struggle to find people and structure for early startup work.",
     targetUsers: "Student founders",
   },
-  fromFounder: { name: "Riya Shah" },
+  fromFounder: {
+    name: "Riya Shah",
+    college: { name: "North College" },
+  },
+  toCandidate: { _id: "candidate-1", name: "Ava Patel" },
   matchContext: {
     score: 92,
     matchedSkills: ["React", "Node.js"],
@@ -48,6 +54,7 @@ const baseInvitation = {
 describe("CandidateInvitationsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authState.profileType = "candidate";
     listInvitations.mockResolvedValue({
       success: true,
       invitations: [baseInvitation],
@@ -102,6 +109,41 @@ describe("CandidateInvitationsPage", () => {
     }
   });
 
+  test("lets founders search sent invitations by candidate name and role", async () => {
+    authState.profileType = "founder";
+    listInvitations.mockResolvedValue({
+      invitations: [
+        baseInvitation,
+        {
+          ...baseInvitation,
+          _id: "inv-2",
+          role: "Product Designer",
+          toCandidate: { _id: "candidate-2", name: "Noah Lee" },
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter>
+        <CandidateInvitationsPage />
+      </MemoryRouter>,
+    );
+
+    const search = await screen.findByRole("searchbox", {
+      name: "Search candidates or roles",
+    });
+    expect(await screen.findByText("Ava Patel")).toBeDefined();
+    expect(screen.getByText("Noah Lee")).toBeDefined();
+
+    fireEvent.change(search, { target: { value: "ava" } });
+    expect(screen.getByText("Ava Patel")).toBeDefined();
+    expect(screen.queryByText("Noah Lee")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "designer" } });
+    expect(screen.getByText("Noah Lee")).toBeDefined();
+    expect(screen.queryByText("Ava Patel")).toBeNull();
+  });
+
   test("shows full project details and message content in the modal", async () => {
     render(
       <MemoryRouter>
@@ -112,7 +154,8 @@ describe("CandidateInvitationsPage", () => {
     await screen.findByText("Campus Launchpad");
     fireEvent.click(screen.getByRole("button", { name: /View Details/i }));
 
-    expect(await screen.findByText("Project Invitation")).toBeDefined();
+    expect(await screen.findByText("Invitation from Riya Shah")).toBeDefined();
+    expect(screen.getByText("Project Invitation")).toBeDefined();
     expect(
       screen.getByText(
         "Students struggle to find people and structure for early startup work.",

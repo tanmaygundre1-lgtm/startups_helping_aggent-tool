@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AppLayout from "../../components/layout/AppLayout";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
@@ -27,10 +27,19 @@ const CandidateInvitationsPage = () => {
   const { profileType } = useAuth();
   const direction = profileType === "founder" ? "sent" : "received";
   const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
   const [invitations, setInvitations] = useState([]);
   const [selectedInvitation, setSelectedInvitation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const filteredInvitations = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (profileType !== "founder" || !query) return invitations;
+    return invitations.filter((invitation) => (
+      String(invitation?.toCandidate?.name || "").toLowerCase().includes(query)
+      || String(invitation?.role || "").toLowerCase().includes(query)
+    ));
+  }, [invitations, profileType, search]);
 
   const fetchInvitations = useCallback(async () => {
     setLoading(true);
@@ -165,19 +174,37 @@ const CandidateInvitationsPage = () => {
           </div>
         )}
 
+        {profileType === "founder" && !error && (
+          <div className="invitation-search">
+            <label htmlFor="invitation-search">Search candidates or roles</label>
+            <input
+              id="invitation-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Candidate name or role"
+            />
+          </div>
+        )}
+
         {loading && renderLoadingState()}
         {!loading && error && renderErrorState()}
-        {!loading && !error && invitations.length === 0 && renderEmptyState()}
+        {!loading && !error && filteredInvitations.length === 0 && (
+          invitations.length > 0 && search.trim()
+            ? <Card><p style={{ margin: 0 }}>No invitations match your search.</p></Card>
+            : renderEmptyState()
+        )}
 
-        {!loading && !error && invitations.length > 0 && (
+        {!loading && !error && filteredInvitations.length > 0 && (
           <div className="invitation-groups">
-            {groupByIdea(invitations).map((group) => <section className="invitation-group" key={group.title}><div className="invitation-group-heading"><h2>{group.title}</h2><span>{group.invitations.length} {group.invitations.length === 1 ? "invitation" : "invitations"}</span></div><div className="invitation-grid">{group.invitations.map((invitation) => <InvitationCard key={invitation?._id || invitation?.id} invitation={invitation} showIdeaTitle={false} onViewDetails={setSelectedInvitation} />)}</div></section>)}
+            {groupByIdea(filteredInvitations).map((group) => <section className="invitation-group" key={group.title}><div className="invitation-group-heading"><h2>{group.title}</h2><span>{group.invitations.length} {group.invitations.length === 1 ? "invitation" : "invitations"}</span></div><div className="invitation-grid">{group.invitations.map((invitation) => <InvitationCard key={invitation?._id || invitation?.id} invitation={invitation} showIdeaTitle={false} viewAs={profileType} onViewDetails={setSelectedInvitation} />)}</div></section>)}
           </div>
         )}
       </div>
 
       <InvitationDetailsModal
         invitation={selectedInvitation}
+        viewAs={profileType}
         onClose={() => setSelectedInvitation(null)}
         onStatusChange={handleStatusChange}
       />

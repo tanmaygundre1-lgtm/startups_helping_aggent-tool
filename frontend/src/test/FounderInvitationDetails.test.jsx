@@ -1,15 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const mockAuth = {
-  profile: { _id: "founder-1", name: "Riya Shah" },
-  profileType: "founder",
-};
-
-vi.mock("../hooks/useAuth", () => ({
-  useAuth: () => mockAuth,
-}));
-
 vi.mock("../services/matchingApi", () => ({
   acceptInvitation: vi.fn(),
   declineInvitation: vi.fn(),
@@ -36,6 +27,7 @@ describe("Founder invitation details", () => {
   test("does not show accept or decline actions for a pending invitation sent by the founder", async () => {
     render(
       <InvitationDetailsModal
+        viewAs="founder"
         invitation={{
           _id: "inv-1",
           status: "Pending",
@@ -44,7 +36,15 @@ describe("Founder invitation details", () => {
           createdAt: "2026-09-28T10:00:00.000Z",
           ideaId: "idea-1",
           fromFounder: { _id: "founder-1", name: "Riya Shah" },
-          toCandidate: { _id: "candidate-1", name: "Ava" },
+          toCandidate: {
+            _id: "candidate-1",
+            name: "Ava",
+            skills: ["React"],
+            targetRoles: ["Frontend Engineer"],
+            availability: "Part-time",
+            workPreference: "Remote",
+            hoursPerWeek: 10,
+          },
           matchContext: {
             score: 92,
             matchedSkills: ["React"],
@@ -56,18 +56,19 @@ describe("Founder invitation details", () => {
       />,
     );
 
+    expect(await screen.findByText("Invitation to Ava")).toBeDefined();
     expect(await screen.findByText("Campus Launchpad")).toBeDefined();
+    expect(screen.getByText("Availability")).toBeDefined();
+    expect(screen.getByText("Part-time")).toBeDefined();
     expect(screen.queryByText("Accept Invitation")).toBeNull();
     expect(screen.queryByText("Decline")).toBeNull();
     expect(screen.getByText("Withdraw Invitation")).toBeDefined();
   });
 
   test("shows accept and decline actions for a pending invitation received by the candidate", async () => {
-    mockAuth.profileType = "candidate";
-    mockAuth.profile = { _id: "candidate-1", name: "Ava" };
-
     render(
       <InvitationDetailsModal
+        viewAs="candidate"
         invitation={{
           _id: "inv-2",
           status: "Pending",

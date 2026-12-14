@@ -14,15 +14,57 @@ const formatDate = (value) => {
 
 const getIdeaTitle = (invitation) =>
   invitation?.ideaId?.title || "Startup opportunity";
-const getFounderName = (invitation) =>
-  invitation?.fromFounder?.name || "Founder";
 const getStatusValue = (invitation) => {
   const value = invitation?.status || "Pending";
   return String(value).trim() || "Pending";
 };
+const getNameInitials = (name) =>
+  String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("") || "?";
+const getCollegeName = (profile) =>
+  typeof profile?.college === "string"
+    ? profile.college
+    : profile?.college?.name || "";
+const getLocation = (profile) => {
+  const location = profile?.location;
+  if (typeof location === "string") return location;
+  return [location?.city, location?.state].filter(Boolean).join(", ");
+};
 
-const InvitationCard = ({ invitation, onViewDetails, showIdeaTitle = true }) => {
+const PersonIdentity = ({ person, name, label }) => (
+  <div className="invitation-person">
+    <span className="invitation-avatar" aria-hidden="true">
+      {person?.profileImage
+        ? <img src={person.profileImage} alt="" />
+        : getNameInitials(name)}
+    </span>
+    <div className="invitation-person-copy">
+      {label && <span className="invitation-person-label">{label}</span>}
+      <strong>{name}</strong>
+      {(getCollegeName(person) || getLocation(person)) && (
+        <small>{[getCollegeName(person), getLocation(person)].filter(Boolean).join(" · ")}</small>
+      )}
+    </div>
+  </div>
+);
+
+const InvitationCard = ({
+  invitation,
+  onViewDetails,
+  showIdeaTitle = true,
+  viewAs = "candidate",
+}) => {
   const status = getStatusValue(invitation);
+  const isFounderView = viewAs === "founder";
+  const candidate = invitation?.toCandidate;
+  const founder = invitation?.fromFounder;
+  const personName = isFounderView
+    ? candidate?.name || "Candidate unavailable"
+    : founder?.name || "Founder";
   const matchContext = invitation?.matchContext || {};
   const matchedSkills = Array.isArray(matchContext.matchedSkills)
     ? matchContext.matchedSkills.filter(Boolean)
@@ -36,80 +78,60 @@ const InvitationCard = ({ invitation, onViewDetails, showIdeaTitle = true }) => 
 
   return (
     <div className={`invitation-card${status === "Pending" ? " invitation-card-pending" : ""}`}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: "var(--space-md)",
-          flexWrap: "wrap",
-          marginBottom: "var(--space-sm)",
-        }}
-      >
+      <div className="invitation-card-heading">
         <div>
-          <div
-            style={{
-              color: "var(--muted)",
-              fontSize: "0.8rem",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-            }}
-          >
+          <div className="invitation-domain">
             {invitation?.ideaId?.domain || "Startup"}
           </div>
-          {showIdeaTitle && <h3 className="invitation-card-title">{getIdeaTitle(invitation)}</h3>}
+          {showIdeaTitle && (
+            <div className="invitation-idea-label">
+              {getIdeaTitle(invitation)}
+            </div>
+          )}
         </div>
         <Badge variant={status === "Pending" ? "accent" : "neutral"}>
           {status}
         </Badge>
       </div>
 
-      <div className="invitation-meta">
-        <strong>Founder:</strong> {getFounderName(invitation)}
-      </div>
-
+      <PersonIdentity
+        person={isFounderView ? candidate : founder}
+        name={personName}
+        label={isFounderView ? "Invited candidate" : "Founder:"}
+      />
       <div className="invitation-role">
-        <strong>Role:</strong> {invitation?.role || "Role unspecified"}
+        <strong>{isFounderView ? "Invited role:" : "Role:"}</strong>{" "}
+        {invitation?.role || "Role unspecified"}
       </div>
 
       <p className="invitation-message">
         {invitation?.message || "No message added."}
       </p>
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "var(--space-sm)",
-          marginBottom: "var(--space-md)",
-        }}
-      >
+      <div className="invitation-match-details">
         {score !== null && <Badge variant="accent">Match {score}%</Badge>}
-        {matchedSkills.slice(0, 3).map((skill) => (
+        {matchedSkills.map((skill) => (
           <Badge key={skill}>{skill}</Badge>
         ))}
       </div>
 
       {missingSkills.length > 0 && (
-        <div style={{ color: "var(--muted)", marginBottom: "var(--space-md)" }}>
+        <div className="invitation-missing-skills">
           <strong>Missing skills:</strong> {missingSkills.join(", ")}
         </div>
       )}
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "var(--space-sm)",
-          borderTop: "1px solid var(--line)",
-          paddingTop: "var(--space-md)",
-        }}
-      >
-        <span className="invitation-date">
-          Received: {formatDate(invitation?.createdAt)}
-        </span>
+      <div className="invitation-card-footer">
+        <div className="invitation-dates">
+          <span className="invitation-date">
+            {isFounderView ? "Sent" : "Received"}: {formatDate(invitation?.createdAt)}
+          </span>
+          {invitation?.respondedAt && (
+            <span className="invitation-date">
+              Responded: {formatDate(invitation.respondedAt)}
+            </span>
+          )}
+        </div>
         <Button variant="secondary" size="sm" onClick={() => onViewDetails(invitation)}>
           View details
         </Button>
