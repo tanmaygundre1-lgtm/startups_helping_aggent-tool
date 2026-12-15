@@ -23,7 +23,8 @@ import mascot from "../resource/StartupLink-Mascot.webp";
 import "./LandingPage.css";
 
 const githubUrl = "https://github.com/tanmaygundre1-lgtm/startups_helping_aggent-tool";
-const demoUrl = "https://startups-helping-aggent-tool-enmu.vercel.app/";
+const demoUrl = "https://startups-helping-aggent-tool-enmu.vercel.app/app";
+const portfolioUrl = "https://tanmay-gundre.netlify.app/";
 
 const navLinks = [
   ["Problem", "problem"],
@@ -195,7 +196,7 @@ function LandingPage() {
             {navLinks.map(([label, id]) => (
               <a href={`#${id}`} key={id} onClick={() => setMenuOpen(false)}>{label}</a>
             ))}
-            <a className="nav-mobile-cta" href="/login">Open the app <ArrowRight size={15} /></a>
+            <a className="nav-mobile-cta" href={demoUrl} target="_blank" rel="noreferrer">Open the app <ArrowRight size={15} /></a>
           </div>
           <div className="nav-actions">
             <button
@@ -207,7 +208,9 @@ function LandingPage() {
             >
               {darkMode ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            <a className="button button-small button-dark nav-desktop-cta" href="/login">
+            <a className="button button-small button-dark nav-desktop-cta"             href={demoUrl}
+            target="_blank"
+            rel="noreferrer">
               Open the app <ArrowUpRight size={15} />
             </a>
             <button
@@ -233,7 +236,7 @@ function LandingPage() {
               Find the people your idea needs. StartupLink helps college founders shape an idea, match with skilled teammates and get to work — all in one place.
             </p>
             <div className="hero-actions">
-              <a className="button button-primary" href="/login">Find your team <ArrowRight size={17} /></a>
+              <a className="button button-primary" href={demoUrl} target="_blank" rel="noreferrer">Find your team <ArrowRight size={17} /></a>
               <a className="button button-outline" href="#how-it-works">See how it works <ArrowDown size={16} /></a>
             </div>
             <div className="hero-proof">
@@ -440,7 +443,7 @@ function LandingPage() {
           <div className="page-width">
             <div className="gallery-heading" data-reveal>
               <div><p className="eyebrow">A look inside</p><h2>From the first hello to team progress.</h2></div>
-              <a className="button button-outline" href={demoUrl} target="_blank" rel="noreferrer">Watch demo <ArrowUpRight size={16} /></a>
+              <a className="button button-outline" href={demoUrl} target="_blank" rel="noreferrer">Open live demo <ArrowUpRight size={16} /></a>
             </div>
             <div className="screenshot-grid">
               {screenshots.map(([number, title, caption]) => (
@@ -497,7 +500,7 @@ function LandingPage() {
       <footer className="site-footer">
         <div className="page-width footer-inner">
           <a className="wordmark" href="#top"><span className="wordmark-icon"><Rocket size={17} /></span>Startup<span>Link</span></a>
-          <p>Built by <strong>Tanmay Gundre</strong> · MCA · KKWIEER, Nashik</p>
+          <p>Built by <strong><a className="portfolio-link" href={portfolioUrl} target="_blank" rel="noreferrer">Tanmay Gundre</a></strong> · MCA · KKWIEER, Nashik</p>
           <span className="footer-note">Made to help good ideas find their people.</span>
         </div>
       </footer>
