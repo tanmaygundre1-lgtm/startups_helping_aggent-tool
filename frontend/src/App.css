@@ -897,10 +897,98 @@ button:disabled {
 @keyframes skeleton-shimmer { to { background-position: -200% 0; } }
 
 @media (max-width: 700px) {
-  .mobile-sidebar-toggle { display: grid; width: 38px; height: 38px; place-items: center; position: fixed; top: 9px; left: 10px; z-index: 20; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-md); cursor: pointer; }
-  .app-sidebar { position: fixed; inset: 0 auto 0 0; width: min(82vw, 280px); min-height: 100vh; transform: translateX(-105%); transition: transform 180ms ease; box-shadow: 12px 0 30px rgba(16, 24, 40, 0.12); }
+  .app-layout { display: block; }
+
+  .mobile-sidebar-toggle {
+    position: fixed;
+    top: 9px;
+    left: 10px;
+    z-index: 40;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+  }
+
+  .sidebar-is-open .mobile-sidebar-toggle {
+    left: min(calc(86vw - 50px), 262px);
+  }
+
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    width: min(86vw, 312px);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 14px 16px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    background: var(--surface);
+    box-shadow: 12px 0 30px rgba(16, 24, 40, 0.12);
+    transform: translateX(-105%);
+    transition: transform 180ms ease;
+    overscroll-behavior: contain;
+  }
+
   .sidebar-is-open .app-sidebar { transform: translateX(0); }
-  .sidebar-backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(16, 24, 40, 0.28); }
-  .sidebar-is-open .sidebar-backdrop { display: block; }
-  .app-topbar { padding-left: 62px; }
+
+  .brand-mark {
+    min-height: 42px;
+    padding: 4px 10px 20px;
+  }
+
+  .brand-mark .brand { padding: 0; }
+
+  .nav-menu {
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 5px;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-link {
+    min-height: 46px;
+    flex: 0 0 auto;
+    padding: 11px 12px;
+    white-space: normal;
+  }
+
+  .sidebar-section-label { margin: 22px 12px 7px; }
+
+  .sidebar-footer {
+    display: block;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(16, 24, 40, 0.42);
+    cursor: pointer;
+  }
+
+  .app-topbar { height: 58px; padding-left: 62px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar { transition: none; }
 }

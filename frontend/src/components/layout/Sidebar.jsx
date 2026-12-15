@@ -33,7 +33,11 @@ const Sidebar = ({ open = true, onClose }) => {
   );
 
   return (
-    <aside className={`app-sidebar${open ? " app-sidebar-open" : ""}`}>
+    <aside
+      id="app-navigation"
+      className={`app-sidebar${open ? " app-sidebar-open" : ""}`}
+      aria-label="Workspace navigation"
+    >
       <div className="brand-mark">
         <span className="brand-symbol"><Sparkles size={16} aria-hidden="true" /></span>
         <span className="brand">idiaMate</span>
