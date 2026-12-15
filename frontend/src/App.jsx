@@ -1,16 +1,25 @@
-import { BrowserRouter } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
-import AppRoutes from "./routes/AppRoutes";
-import "./App.css";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import LandingPage from "./pages/LandingPage";
+
+const AuthenticatedApp = lazy(() => import("./AuthenticatedApp"));
 
 function App() {
-  return (
-    <AuthProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </AuthProvider>
-  );
+ return (
+   <BrowserRouter>
+     <Routes>
+       <Route path="/" element={<LandingPage />} />
+       <Route
+         path="/*"
+         element={
+           <Suspense fallback={<div className="app-loading">Loading StartupLink…</div>}>
+             <AuthenticatedApp />
+           </Suspense>
+         }
+       />
+     </Routes>
+   </BrowserRouter>
+ );
 }
 
 export default App;

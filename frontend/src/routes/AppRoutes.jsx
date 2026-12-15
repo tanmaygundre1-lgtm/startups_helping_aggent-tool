@@ -20,7 +20,6 @@ import RoleSelectionPage from "../pages/onboarding/RoleSelectionPage";
 import FounderOnboarding from "../pages/onboarding/FounderOnboarding";
 import CandidateOnboarding from "../pages/onboarding/CandidateOnboarding";
 import LoadingState from "../components/common/LoadingState";
-import ErrorState from "../components/common/ErrorState";
 import ProtectedRoute from "./ProtectedRoute";
 
 const PublicRoute = ({ children }) => {
@@ -34,26 +33,6 @@ const PublicRoute = ({ children }) => {
       />
     );
   return children;
-};
-
-const RootEntry = () => {
-  const { firebaseUser, loading, error, profileCompleted, refreshProfile } =
-    useAuth();
-
-  console.log("[AUTH DEBUG] RootEntry decision points:", {
-    loading,
-    userExists: !!firebaseUser,
-    profileCompleted,
-    error: !!error,
-  });
-
-  if (loading) return <LoadingState />;
-  if (!firebaseUser) return <Navigate to="/login" replace />;
-  if (error) return <ErrorState message={error} onRetry={refreshProfile} />;
-
-  const destination = profileCompleted ? "/app" : "/onboarding/welcome";
-  console.log("[AUTH DEBUG] Navigating to:", destination);
-  return <Navigate to={destination} replace />;
 };
 
 const AppRoutes = () => (
@@ -111,7 +90,6 @@ const AppRoutes = () => (
         element={<FeaturePage title="Matches" description="View matches." />}
       />
     </Route>
-    <Route path="/" element={<RootEntry />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 );
